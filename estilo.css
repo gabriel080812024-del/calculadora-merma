@@ -1,0 +1,90 @@
+:root {
+  --azul: #0c4a6e; --azul-2: #075985; --fondo: #f3f6f8; --tarjeta: #fff;
+  --texto: #0f172a; --gris: #64748b; --linea: #e2e8f0;
+  --verde: #15803d; --verde-f: #dcfce7; --ambar: #b45309; --ambar-f: #fef3c7;
+  --rojo: #b91c1c; --rojo-f: #fee2e2;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--fondo); color: var(--texto);
+  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+
+.barra { background: var(--azul); color: #fff; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; position: sticky; top: 0; z-index: 5; }
+.barra h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: .2px; }
+
+main { padding: 16px; max-width: 520px; margin: 0 auto; }
+.vista { display: none; }
+.vista.activa { display: block; }
+
+.campo { display: block; margin-bottom: 12px; }
+.campo > span { display: block; font-size: 13px; color: var(--gris); margin-bottom: 4px; font-weight: 500; }
+.campo small { font-weight: 400; }
+input, select { width: 100%; font: inherit; font-size: 20px; padding: 12px; border: 1px solid var(--linea);
+  border-radius: 10px; background: #fff; color: var(--texto); appearance: none; -webkit-appearance: none; }
+select { font-size: 17px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 18px; padding-right: 40px; }
+input:focus, select:focus { outline: none; border-color: var(--azul-2); box-shadow: 0 0 0 3px rgba(7,89,133,.15); }
+.fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+details.mas { margin: 0 0 12px; }
+details.mas summary { color: var(--azul-2); font-size: 14px; font-weight: 500; padding: 6px 0 10px; cursor: pointer; list-style: none; }
+details.mas summary::-webkit-details-marker { display: none; }
+details.mas summary::before { content: "+ "; }
+details.mas[open] summary::before { content: "− "; }
+
+/* Resultado */
+.resultado { background: var(--tarjeta); border-radius: 14px; border: 1px solid var(--linea); overflow: hidden; margin-top: 4px; }
+.res-principal { padding: 16px; text-align: center; background: #f8fafc; border-bottom: 1px solid var(--linea); }
+.res-etq { font-size: 13px; color: var(--gris); text-transform: uppercase; letter-spacing: .6px; }
+.res-num { font-size: 46px; font-weight: 700; line-height: 1.1; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.res-sub { font-size: 14px; color: var(--gris); }
+.resultado.bien .res-principal { background: var(--verde-f); } .resultado.bien .res-num { color: var(--verde); }
+.resultado.justo .res-principal { background: var(--ambar-f); } .resultado.justo .res-num { color: var(--ambar); }
+.resultado.mal .res-principal { background: var(--rojo-f); } .resultado.mal .res-num { color: var(--rojo); }
+
+.res-tabla { margin: 0; padding: 4px 16px; border-bottom: 1px solid var(--linea); }
+.res-tabla > div { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; gap: 12px; }
+.res-tabla > div + div { border-top: 1px dashed var(--linea); }
+.res-tabla dt { color: var(--gris); font-size: 14px; }
+.res-tabla dd { margin: 0; font-weight: 600; font-size: 17px; font-variant-numeric: tabular-nums; text-align: right; }
+.res-tabla .fuerte dd { font-size: 19px; }
+
+.guia { padding: 12px 16px 14px; }
+.guia-t { font-size: 13px; color: var(--gris); margin-bottom: 6px; }
+.guia-f { display: flex; justify-content: space-between; padding: 4px 0; font-size: 15px; }
+.guia-f b { font-variant-numeric: tabular-nums; }
+.resultado.vacio .res-tabla, .resultado.vacio .guia { opacity: .45; }
+
+/* Especies */
+.ayuda { color: var(--gris); font-size: 14px; margin: 0 0 14px; }
+#lista { background: #fff; border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+#lista:empty { display: none; }
+.esp { display: flex; align-items: center; width: 100%; padding: 14px 16px; background: none; border: 0; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+.esp + .esp { border-top: 1px solid var(--linea); }
+.esp .n { flex: 1; font-weight: 600; }
+.esp .d { color: var(--gris); font-size: 14px; text-align: right; }
+.esp svg { width: 18px; height: 18px; margin-left: 8px; stroke: #94a3b8; fill: none; stroke-width: 2; }
+
+.btn { font: inherit; font-weight: 600; font-size: 16px; padding: 12px 18px; border-radius: 10px; border: 1px solid var(--linea); background: #fff; color: var(--texto); cursor: pointer; }
+.btn.primario { background: var(--azul); border-color: var(--azul); color: #fff; }
+#nueva { width: 100%; }
+.btn.peligro { color: var(--rojo); border-color: transparent; background: none; padding-left: 0; }
+
+/* Ajustes */
+.explica { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 4px 16px; margin-top: 18px; font-size: 14px; color: #334155; }
+.explica h2 { font-size: 15px; margin: 12px 0 4px; }
+
+/* Editor */
+dialog { border: 0; border-radius: 16px; padding: 0; width: min(92vw, 440px); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+dialog::backdrop { background: rgba(15,23,42,.45); }
+#f-editor { padding: 18px 16px 14px; }
+#f-editor h2 { margin: 0 0 14px; font-size: 18px; }
+.botones { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.botones .sep { flex: 1; }
+
+/* Pestañas */
+.pestanas { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fff; border-top: 1px solid var(--linea);
+  padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+.pestanas button { flex: 1; border: 0; background: none; padding: 8px 0 9px; font: inherit; font-size: 12px; color: var(--gris); display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.pestanas svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pestanas button.activa { color: var(--azul-2); font-weight: 600; }

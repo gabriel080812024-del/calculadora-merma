@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Margen de Pescado</title>
+<meta name="theme-color" content="#0c4a6e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Margen">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="barra">
+  <h1>Margen de Pescado</h1>
+</header>
+
+<main>
+  <!-- ============ CALCULAR ============ -->
+  <section id="v-calcular" class="vista activa">
+    <label class="campo">
+      <span>Especie</span>
+      <select id="especie"></select>
+    </label>
+
+    <div class="fila2">
+      <label class="campo">
+        <span>Precio de compra <small class="u-txt">por lb</small></span>
+        <input id="compra" inputmode="decimal" autocomplete="off" placeholder="0">
+      </label>
+      <label class="campo">
+        <span>Merma %</span>
+        <input id="merma" inputmode="decimal" autocomplete="off" placeholder="0">
+      </label>
+    </div>
+
+    <label class="campo">
+      <span>Precio de venta <small class="u-txt">por lb limpia</small></span>
+      <input id="venta" inputmode="decimal" autocomplete="off" placeholder="0">
+    </label>
+
+    <details class="mas">
+      <summary>Más datos (opcional)</summary>
+      <div class="fila2">
+        <label class="campo">
+          <span>Otros gastos <small class="u-txt">por lb</small></span>
+          <input id="gastos" inputmode="decimal" autocomplete="off" placeholder="hielo, transporte">
+        </label>
+        <label class="campo">
+          <span>Cantidad comprada <small class="u-nom">lb</small></span>
+          <input id="cantidad" inputmode="decimal" autocomplete="off" placeholder="0">
+        </label>
+      </div>
+    </details>
+
+    <div id="resultado" class="resultado vacio">
+      <div class="res-principal">
+        <div class="res-etq">Margen real</div>
+        <div class="res-num" id="r-margen">—</div>
+        <div class="res-sub" id="r-estado">Escribe el precio de compra y de venta</div>
+      </div>
+      <dl class="res-tabla">
+        <div><dt>Costo real <small class="u-txt">por lb limpia</small></dt><dd id="r-costo">—</dd></div>
+        <div><dt>Ganancia <small class="u-txt">por lb limpia</small></dt><dd id="r-gan">—</dd></div>
+        <div><dt>Recargo sobre costo</dt><dd id="r-recargo">—</dd></div>
+      </dl>
+      <dl class="res-tabla" id="r-lote" hidden>
+        <div><dt>Te queda limpio</dt><dd id="r-limpio">—</dd></div>
+        <div><dt>Pagas en total</dt><dd id="r-invierte">—</dd></div>
+        <div><dt>Cobras en total</dt><dd id="r-cobra">—</dd></div>
+        <div class="fuerte"><dt>Ganancia del lote</dt><dd id="r-gantotal">—</dd></div>
+      </dl>
+      <div class="guia">
+        <div class="guia-t">Para ganar el <b id="g-obj">30</b>% que quieres</div>
+        <div class="guia-f"><span>Vende como mínimo a</span><b id="g-venta">—</b></div>
+        <div class="guia-f"><span>No pagues más de</span><b id="g-compra">—</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ESPECIES ============ -->
+  <section id="v-especies" class="vista">
+    <p class="ayuda">Guarda aquí cada pescado con su merma y su precio de venta. Así, al comprar, solo eliges la especie y pones el precio.</p>
+    <div id="lista"></div>
+    <button class="btn primario" id="nueva">Agregar especie</button>
+  </section>
+
+  <!-- ============ AJUSTES ============ -->
+  <section id="v-ajustes" class="vista">
+    <label class="campo">
+      <span>Margen que quieres ganar (%)</span>
+      <input id="aj-objetivo" inputmode="decimal" autocomplete="off">
+    </label>
+    <label class="campo">
+      <span>Unidad de peso</span>
+      <select id="aj-unidad">
+        <option value="lb">Libra (lb)</option>
+        <option value="kg">Kilogramo (kg)</option>
+      </select>
+    </label>
+    <label class="campo">
+      <span>Moneda</span>
+      <select id="aj-moneda">
+        <option value="CUP">CUP</option>
+        <option value="USD">USD</option>
+      </select>
+    </label>
+    <div class="explica">
+      <h2>Cómo se calcula</h2>
+      <p><b>Costo real</b> = (precio de compra + otros gastos) ÷ (1 − merma). Si compras a 300 la libra y la merma es 40%, de cada libra te quedan 0,6 lb limpias, así que cada libra limpia te costó 300 ÷ 0,6 = 500.</p>
+      <p><b>Margen real</b> = (precio de venta − costo real) ÷ precio de venta. Es la parte de lo que cobras que te queda de ganancia.</p>
+      <p><b>Recargo</b> = cuánto le sumaste al costo, en %.</p>
+    </div>
+  </section>
+</main>
+
+<!-- Editor de especie -->
+<dialog id="editor">
+  <form method="dialog" id="f-editor">
+    <h2 id="ed-titulo">Especie</h2>
+    <label class="campo"><span>Nombre</span><input id="ed-nombre" autocomplete="off" required></label>
+    <div class="fila2">
+      <label class="campo"><span>Merma %</span><input id="ed-merma" inputmode="decimal" autocomplete="off"></label>
+      <label class="campo"><span>Venta <small class="u-txt">por lb limpia</small></span><input id="ed-venta" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <details class="mas">
+      <summary>Calcular la merma pesando</summary>
+      <div class="fila2">
+        <label class="campo"><span>Peso entero</span><input id="ed-entero" inputmode="decimal" autocomplete="off"></label>
+        <label class="campo"><span>Peso limpio</span><input id="ed-limpio" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <p class="ayuda" id="ed-calc">Pesa el pescado antes y después de limpiarlo.</p>
+    </details>
+    <div class="botones">
+      <button type="button" class="btn peligro" id="ed-borrar">Borrar</button>
+      <span class="sep"></span>
+      <button type="button" class="btn" id="ed-cancelar">Cancelar</button>
+      <button type="submit" class="btn primario" value="ok">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<nav class="pestanas">
+  <button data-v="calcular" class="activa">
+    <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h0M12 11h0M16 11h0M8 15h0M12 15h0M16 15h0M8 18h0M12 18h0M16 18h0"/></svg>
+    Calcular
+  </button>
+  <button data-v="especies">
+    <svg viewBox="0 0 24 24"><path d="M2 12c3-5 8-6 12-4l4-3v14l-4-3c-4 2-9 1-12-4z"/><path d="M7 11.5h0"/></svg>
+    Especies
+  </button>
+  <button data-v="ajustes">
+    <svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+    Ajustes
+  </button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
