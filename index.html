@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Margen">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=2">
 </head>
 <body>
 <header class="barra">
@@ -19,100 +19,91 @@
 </header>
 
 <main>
-  <!-- ============ CALCULAR ============ -->
-  <section id="v-calcular" class="vista activa">
-    <label class="campo">
-      <span>Especie</span>
-      <select id="especie"></select>
-    </label>
+  <!-- ============ NEGOCIAR ============ -->
+  <section id="v-negociar" class="vista activa">
+    <div class="chips" id="chips"></div>
 
-    <div class="fila2">
-      <label class="campo">
-        <span>Precio de compra <small class="u-txt">por lb</small></span>
-        <input id="compra" inputmode="decimal" autocomplete="off" placeholder="0">
-      </label>
-      <label class="campo">
-        <span>Merma %</span>
-        <input id="merma" inputmode="decimal" autocomplete="off" placeholder="0">
-      </label>
+    <div class="datos">
+      <label><span>Merma</span><input id="merma" inputmode="decimal" autocomplete="off" placeholder="0"><i>%</i></label>
+      <label><span>Lo vendo a</span><input id="venta" inputmode="decimal" autocomplete="off" placeholder="0"><i class="u-por">/lb</i></label>
+      <label><span>Cantidad</span><input id="cantidad" inputmode="decimal" autocomplete="off" placeholder="—"><i class="u-nom">lb</i></label>
     </div>
 
-    <label class="campo">
-      <span>Precio de venta <small class="u-txt">por lb limpia</small></span>
-      <input id="venta" inputmode="decimal" autocomplete="off" placeholder="0">
-    </label>
+    <div class="piden">
+      <div class="piden-etq">Te piden <small class="u-txt">por lb</small></div>
+      <div class="piden-fila">
+        <button class="paso" data-d="-1" aria-label="Bajar precio">−</button>
+        <input id="compra" inputmode="decimal" autocomplete="off" placeholder="0">
+        <button class="paso" data-d="1" aria-label="Subir precio">+</button>
+      </div>
+      <input type="range" id="desliz" min="0" max="100" step="1" value="0">
+      <div class="desliz-pie"><span id="d-min"></span><span id="d-max"></span></div>
+    </div>
 
-    <details class="mas">
-      <summary>Más datos (opcional)</summary>
-      <div class="fila2">
-        <label class="campo">
-          <span>Otros gastos <small class="u-txt">por lb</small></span>
-          <input id="gastos" inputmode="decimal" autocomplete="off" placeholder="hielo, transporte">
-        </label>
-        <label class="campo">
-          <span>Cantidad comprada <small class="u-nom">lb</small></span>
-          <input id="cantidad" inputmode="decimal" autocomplete="off" placeholder="0">
-        </label>
-      </div>
-    </details>
+    <div id="veredicto" class="veredicto vacio">
+      <div class="v-palabra" id="v-palabra">Elige un pescado</div>
+      <div class="v-texto" id="v-texto">y escribe el precio que te piden.</div>
+    </div>
 
-    <div id="resultado" class="resultado vacio">
-      <div class="res-principal">
-        <div class="res-etq">Margen real</div>
-        <div class="res-num" id="r-margen">—</div>
-        <div class="res-sub" id="r-estado">Escribe el precio de compra y de venta</div>
-      </div>
-      <dl class="res-tabla">
-        <div><dt>Costo real <small class="u-txt">por lb limpia</small></dt><dd id="r-costo">—</dd></div>
-        <div><dt>Ganancia <small class="u-txt">por lb limpia</small></dt><dd id="r-gan">—</dd></div>
-        <div><dt>Recargo sobre costo</dt><dd id="r-recargo">—</dd></div>
-      </dl>
-      <dl class="res-tabla" id="r-lote" hidden>
-        <div><dt>Te queda limpio</dt><dd id="r-limpio">—</dd></div>
-        <div><dt>Pagas en total</dt><dd id="r-invierte">—</dd></div>
-        <div><dt>Cobras en total</dt><dd id="r-cobra">—</dd></div>
-        <div class="fuerte"><dt>Ganancia del lote</dt><dd id="r-gantotal">—</dd></div>
-      </dl>
-      <div class="guia">
-        <div class="guia-t">Para ganar el <b id="g-obj">30</b>% que quieres</div>
-        <div class="guia-f"><span>Vende como mínimo a</span><b id="g-venta">—</b></div>
-        <div class="guia-f"><span>No pagues más de</span><b id="g-compra">—</b></div>
-      </div>
+    <div class="cifras">
+      <div><span>Margen</span><b id="c-margen">—</b></div>
+      <div><span>Ganas <small class="u-txt">por lb</small></span><b id="c-gan">—</b></div>
+      <div id="c-lote-box"><span>Ganas en total</span><b id="c-lote">—</b></div>
+    </div>
+
+    <h2 class="titulo">Tus precios para esta compra</h2>
+    <div class="claves">
+      <button class="clave ofrece" data-k="ofrece"><span>Ofrece primero</span><b id="k-ofrece">—</b><small id="k-ofrece-m"></small></button>
+      <button class="clave ideal" data-k="ideal"><span>Precio ideal</span><b id="k-ideal">—</b><small id="k-ideal-m"></small></button>
+      <button class="clave tope" data-k="tope"><span>Tu tope</span><b id="k-tope">—</b><small id="k-tope-m"></small></button>
+    </div>
+    <p class="nota">Toca un precio para ver qué pasa si cierras ahí. Por encima de <b id="k-cero">—</b> pierdes dinero.</p>
+
+    <h2 class="titulo">Escalera de precios</h2>
+    <div class="escalera" id="escalera"></div>
+
+    <button class="btn primario ancho" id="anotar">Anotar esta oferta</button>
+    <div id="ofertas-box" hidden>
+      <div class="ofertas-cab"><h2 class="titulo">Ofertas anotadas</h2><button class="enlace" id="borrar-ofertas">Borrar todas</button></div>
+      <div id="ofertas"></div>
     </div>
   </section>
 
   <!-- ============ ESPECIES ============ -->
   <section id="v-especies" class="vista">
-    <p class="ayuda">Guarda aquí cada pescado con su merma y su precio de venta. Así, al comprar, solo eliges la especie y pones el precio.</p>
+    <p class="ayuda">Guarda cada pescado con su merma y el precio al que lo vendes. En la negociación solo lo tocas y escribes lo que te piden.</p>
     <div id="lista"></div>
-    <button class="btn primario" id="nueva">Agregar especie</button>
+    <button class="btn primario ancho" id="nueva">Agregar especie</button>
   </section>
 
   <!-- ============ AJUSTES ============ -->
   <section id="v-ajustes" class="vista">
+    <h2 class="titulo">Tus márgenes</h2>
+    <div class="fila3">
+      <label class="campo"><span>Mínimo %</span><input id="aj-minimo" inputmode="decimal" autocomplete="off"></label>
+      <label class="campo"><span>Ideal %</span><input id="aj-ideal" inputmode="decimal" autocomplete="off"></label>
+      <label class="campo"><span>Para abrir %</span><input id="aj-apertura" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <p class="ayuda"><b>Mínimo</b>: por debajo de esto no compras (sale tu tope). <b>Ideal</b>: lo que quieres ganar. <b>Para abrir</b>: el margen de tu primera oferta, para tener espacio para subir.</p>
+    <div class="fila2">
+      <label class="campo">
+        <span>Unidad de peso</span>
+        <select id="aj-unidad"><option value="lb">Libra (lb)</option><option value="kg">Kilogramo (kg)</option></select>
+      </label>
+      <label class="campo">
+        <span>Moneda</span>
+        <select id="aj-moneda"><option value="CUP">CUP</option><option value="USD">USD</option></select>
+      </label>
+    </div>
     <label class="campo">
-      <span>Margen que quieres ganar (%)</span>
-      <input id="aj-objetivo" inputmode="decimal" autocomplete="off">
-    </label>
-    <label class="campo">
-      <span>Unidad de peso</span>
-      <select id="aj-unidad">
-        <option value="lb">Libra (lb)</option>
-        <option value="kg">Kilogramo (kg)</option>
-      </select>
-    </label>
-    <label class="campo">
-      <span>Moneda</span>
-      <select id="aj-moneda">
-        <option value="CUP">CUP</option>
-        <option value="USD">USD</option>
-      </select>
+      <span>Otros gastos por lb comprada (hielo, transporte)</span>
+      <input id="aj-gastos" inputmode="decimal" autocomplete="off" placeholder="0">
     </label>
     <div class="explica">
       <h2>Cómo se calcula</h2>
       <p><b>Costo real</b> = (precio de compra + otros gastos) ÷ (1 − merma). Si compras a 300 la libra y la merma es 40%, de cada libra te quedan 0,6 lb limpias, así que cada libra limpia te costó 300 ÷ 0,6 = 500.</p>
-      <p><b>Margen real</b> = (precio de venta − costo real) ÷ precio de venta. Es la parte de lo que cobras que te queda de ganancia.</p>
-      <p><b>Recargo</b> = cuánto le sumaste al costo, en %.</p>
+      <p><b>Margen</b> = (precio de venta − costo real) ÷ precio de venta.</p>
+      <p><b>Tu tope</b> = el precio más alto que puedes pagar y todavía ganar tu margen mínimo.</p>
     </div>
   </section>
 </main>
@@ -124,7 +115,7 @@
     <label class="campo"><span>Nombre</span><input id="ed-nombre" autocomplete="off" required></label>
     <div class="fila2">
       <label class="campo"><span>Merma %</span><input id="ed-merma" inputmode="decimal" autocomplete="off"></label>
-      <label class="campo"><span>Venta <small class="u-txt">por lb limpia</small></span><input id="ed-venta" inputmode="decimal" autocomplete="off"></label>
+      <label class="campo"><span>Lo vendo a <small class="u-txt">por lb</small></span><input id="ed-venta" inputmode="decimal" autocomplete="off"></label>
     </div>
     <details class="mas">
       <summary>Calcular la merma pesando</summary>
@@ -144,9 +135,9 @@
 </dialog>
 
 <nav class="pestanas">
-  <button data-v="calcular" class="activa">
-    <svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h0M12 11h0M16 11h0M8 15h0M12 15h0M16 15h0M8 18h0M12 18h0M16 18h0"/></svg>
-    Calcular
+  <button data-v="negociar" class="activa">
+    <svg viewBox="0 0 24 24"><path d="M8 12l3 3 5-6"/><circle cx="12" cy="12" r="9"/></svg>
+    Negociar
   </button>
   <button data-v="especies">
     <svg viewBox="0 0 24 24"><path d="M2 12c3-5 8-6 12-4l4-3v14l-4-3c-4 2-9 1-12-4z"/><path d="M7 11.5h0"/></svg>
@@ -158,6 +149,6 @@
   </button>
 </nav>
 
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
