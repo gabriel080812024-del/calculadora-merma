@@ -18,7 +18,7 @@ function guardar() { localStorage.setItem(CLAVE, JSON.stringify(datos)); }
 
 /* ---------- Números ---------- */
 function num(txt) {   // acepta "300", "300,50", "1.200,50", "1,200.50"
-  let s = String(txt == null ? '' : txt).trim().replace(/\s/g, '');
+  let s = String(txt == null ? '' : txt).trim().replace(/\s/g, '').replace(/^(cup|usd|\$)|(%|\$|cup|usd|\/?lb|\/?kg)$/gi, '');
   if (!s) return NaN;
   if (s.includes(',') && s.includes('.')) {
     s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
@@ -109,6 +109,7 @@ function pintar() {
   etq('k-ideal', M.ideal);
   etq('k-tope', M.tope);
   poner('k-cero', M.cero > 0 ? dinero(bajar(M.cero, 0.01)) : '0');
+  $('nota-claves').hidden = !(M.cero > 0);
 
   pintarDeslizador(M, P);
   pintarEscalera(M, P, cant);
@@ -117,7 +118,7 @@ function pintar() {
   if (!(P > 0)) {
     ver.className = 'veredicto vacio';
     pal.textContent = '¿Cuánto te piden?';
-    txt.textContent = sinMargen
+    txt.textContent = !(M.cero > 0) ? textoSinGanancia(M) : sinMargen
       ? `Con tu precio de venta no llegas a tu margen mínimo (${fmtN(M.U.minimo, 1)}%). Sube el precio de venta.`
       : `Abre ofreciendo ${dinero(M.abrir)}. No pases de ${dinero(M.tope)}.`;
     return;
@@ -150,6 +151,9 @@ function pintar() {
   }
 }
 
+function textoSinGanancia(M) {
+  return 'Con esta merma' + (M.g > 0 ? ' y tus gastos (' + dinero(M.g) + ' por ' + datos.unidad + ')' : '') + ' pierdes a cualquier precio. Sube el precio de venta' + (M.g > 0 ? ' o baja los gastos en Ajustes.' : '.');
+}
 function pintarDeslizador(M, P) {
   const d = $('desliz');
   if (!M || !(M.cero > 0)) { d.disabled = true; poner2('', ''); d.style.removeProperty('--pista'); return; }
@@ -167,7 +171,8 @@ function poner2(a, b) { $('d-min').textContent = a; $('d-max').textContent = b; 
 
 function pintarEscalera(M, P, cant) {
   const box = $('escalera');
-  if (!M || !(M.cero > 0)) { box.innerHTML = '<div class="esc-vacia">Elige un pescado con su precio de venta.</div>'; return; }
+  if (!M) { box.innerHTML = '<div class="esc-vacia">Elige un pescado con su precio de venta.</div>'; return; }
+  if (!(M.cero > 0)) { box.innerHTML = '<div class="esc-vacia">' + textoSinGanancia(M) + '</div>'; return; }
   const ini = M.abrir;
   const fin = subir(M.cero, M.paso);
   const salto = pasoBonito(Math.max(fin - ini, M.paso) / 7);
@@ -237,12 +242,14 @@ function abrirEditor(id) {
 }
 function mermaPesando() {
   const ent = num($('ed-entero').value), lim = num($('ed-limpio').value);
-  if (ent > 0 && lim >= 0 && lim <= ent) {
+  if (ent > 0 && lim > 0 && lim <= ent) {
     const m = (1 - lim / ent) * 100;
     $('ed-merma').value = paraInput(+m.toFixed(1));
     $('ed-calc').textContent = `De ${fmtN(ent)} quedaron ${fmtN(lim)} limpias: merma ${fmtN(m, 1)}%.`;
   } else if (ent > 0 && lim > ent) {
     $('ed-calc').textContent = 'El peso limpio no puede ser mayor que el entero.';
+  } else {
+    $('ed-calc').textContent = 'Pesa el pescado antes y después de limpiarlo.';
   }
 }
 function guardarEspecie(ev) {
@@ -251,6 +258,8 @@ function guardarEspecie(ev) {
   if (!nombre) { $('ed-nombre').focus(); return; }
   const merma = num($('ed-merma').value), venta = num($('ed-venta').value);
   if (!isNaN(merma) && (merma < 0 || merma >= 100)) { alert('La merma tiene que estar entre 0 y 99%.'); return; }
+  if ($('ed-merma').value.trim() && isNaN(merma)) { alert('No entiendo la merma. Escribe solo el número, por ejemplo 40.'); return; }
+  if ($('ed-venta').value.trim() && !(venta > 0)) { alert('El precio de venta tiene que ser un número mayor que 0.'); return; }
   const e = editando || {id: uid()};
   Object.assign(e, {nombre, merma, venta});
   if (!editando) datos.especies.push(e);
@@ -286,7 +295,8 @@ function pintarOfertas() {
     const f = new Date(o.t);
     const h = f.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
     const cuando = f.toDateString() === hoy ? h : f.toLocaleDateString('es-ES', {day: 'numeric', month: 'short'}) + ' ' + h;
-    return `<div class="of"><span class="h">${cuando}</span><span>${esc(o.esp)}</span><span>${fmtN(o.p)}</span><span class="m ${o.e || estado(o.m)}">${fmtN(o.b ? o.m : o.m / (100 - o.m) * 100, 1)}%</span></div>`;
+    const m = o.b ? o.m : o.m / (100 - o.m) * 100;   // las antiguas guardaban el margen sobre la venta
+    return `<div class="of"><span class="h">${cuando}</span><span>${esc(o.esp)}</span><span>${fmtN(o.p)}</span><span class="m ${o.e || estado(m)}">${fmtN(m, 1)}%</span></div>`;
   }).join('');
 }
 
@@ -307,7 +317,7 @@ $('chips').addEventListener('click', ev => {
 document.querySelectorAll('.paso').forEach(b => b.addEventListener('click', () => {
   const M = modelo(); if (!M) return;
   const P = num($('compra').value);
-  if (!(P > 0)) { if (M.abrir > 0) ponerPrecio(M.abrir); return; }   // primer toque: empieza en tu precio para abrir
+  if (!(P > 0)) { const ini = M.abrir > 0 ? M.abrir : bajar(M.cero, M.paso); if (ini > 0) ponerPrecio(ini); return; }   // primer toque: empieza en tu precio para abrir
   const nuevo = +(P + (+b.dataset.d) * M.paso).toFixed(2);
   if (nuevo > 0) ponerPrecio(nuevo);
 }));
@@ -345,6 +355,8 @@ ajusteMargen('aj-ideal', 'ideal');
 ajusteMargen('aj-apertura', 'apertura');
 $('aj-gastos').value = datos.gastos ? paraInput(datos.gastos) : '';
 $('aj-gastos').addEventListener('input', () => { const v = num($('aj-gastos').value); datos.gastos = v >= 0 ? v : 0; guardar(); });
+$('aj-gastos').addEventListener('change', () => { $('aj-gastos').value = datos.gastos ? paraInput(datos.gastos) : ''; });
+['aj-minimo', 'aj-ideal', 'aj-apertura'].forEach(id => $(id).addEventListener('change', () => { $(id).value = paraInput(datos[id === 'aj-minimo' ? 'minimo' : id === 'aj-ideal' ? 'ideal' : 'apertura']); }));
 $('aj-unidad').value = datos.unidad;
 $('aj-moneda').value = datos.moneda;
 $('aj-unidad').addEventListener('change', () => { datos.unidad = $('aj-unidad').value; guardar(); pintarUnidades(); });
