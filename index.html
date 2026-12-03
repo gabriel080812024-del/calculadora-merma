@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Margen">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
 <header class="barra">
@@ -26,7 +26,7 @@
     <div class="datos">
       <label><span>Merma</span><input id="merma" inputmode="decimal" autocomplete="off" placeholder="0"><i>%</i></label>
       <label><span>Lo vendo a</span><input id="venta" inputmode="decimal" autocomplete="off" placeholder="0"><i class="u-por">/lb</i></label>
-      <label><span>Cantidad</span><input id="cantidad" inputmode="decimal" autocomplete="off" placeholder="—"><i class="u-nom">lb</i></label>
+      <label><span>Compras</span><input id="cantidad" inputmode="decimal" autocomplete="off" placeholder="—"><i class="u-nom">lb</i></label>
     </div>
 
     <div class="piden">
@@ -46,8 +46,8 @@
     </div>
 
     <div class="cifras">
-      <div><span>Margen</span><b id="c-margen">—</b></div>
-      <div><span>Ganas <small class="u-txt">por lb</small></span><b id="c-gan">—</b></div>
+      <div><span>Margen</span><b id="c-margen">—</b><small id="c-recargo" class="sub"></small></div>
+      <div><span>Ganas por <span class="u-nom">lb</span> limpia</span><b id="c-gan">—</b></div>
       <div id="c-lote-box"><span>Ganas en total</span><b id="c-lote">—</b></div>
     </div>
 
@@ -84,6 +84,7 @@
       <label class="campo"><span>Ideal %</span><input id="aj-ideal" inputmode="decimal" autocomplete="off"></label>
       <label class="campo"><span>Para abrir %</span><input id="aj-apertura" inputmode="decimal" autocomplete="off"></label>
     </div>
+    <p class="aviso" id="aj-aviso" hidden>Ojo: el mínimo tiene que ser menor que el ideal, y el ideal menor que el de abrir. Mientras tanto la app los ordena sola.</p>
     <p class="ayuda"><b>Mínimo</b>: por debajo de esto no compras (sale tu tope). <b>Ideal</b>: lo que quieres ganar. <b>Para abrir</b>: el margen de tu primera oferta, para tener espacio para subir.</p>
     <div class="fila2">
       <label class="campo">
@@ -149,6 +150,6 @@
   </button>
 </nav>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

@@ -22,7 +22,8 @@ function num(txt) {   // acepta "300", "300,50", "1.200,50", "1,200.50"
   if (!s) return NaN;
   if (s.includes(',') && s.includes('.')) {
     s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
-  } else s = s.replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');   // "1.200" = mil doscientos
+  else s = s.replace(',', '.');
   return /^-?\d*\.?\d+$/.test(s) ? parseFloat(s) : NaN;
 }
 const fmtN = (n, dec = 2) => n.toLocaleString('es-ES', {minimumFractionDigits: 0, maximumFractionDigits: dec, useGrouping: 'always'});
@@ -32,33 +33,48 @@ const paraInput = n => isNaN(n) ? '' : String(+n.toFixed(2)).replace('.', ',');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-const PASOS = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
-const pasoBonito = x => PASOS.find(p => p >= x) || 1000;
+const fmtD = n => fmtN(n, Math.abs(n) >= 100 ? 0 : 2);   // dinero corto: sin centavos en cantidades grandes
+const PASOS = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000];
+const pasoBonito = x => PASOS.find(p => p >= x) || 10000;
 const bajar = (x, p) => +(Math.floor(x / p + 1e-9) * p).toFixed(2);   // los precios de compra se redondean hacia abajo
 const subir = (x, p) => +(Math.ceil(x / p - 1e-9) * p).toFixed(2);
 
 /* ---------- Cálculo ---------- */
 /* Devuelve todo lo que la pantalla necesita, o null si faltan datos */
+/* Los tres márgenes de Ajustes, siempre en orden: mínimo ≤ ideal ≤ para abrir */
+function umbrales() {
+  const [minimo, ideal, apertura] = [+datos.minimo || 0, +datos.ideal || 0, +datos.apertura || 0].sort((a, b) => a - b);
+  return {minimo, ideal, apertura};
+}
 function modelo() {
-  const merma = num($('merma').value) || 0;
+  const merma = num($('merma').value);
   const venta = num($('venta').value);
-  if (!(venta > 0) || merma < 0 || merma >= 100) return null;
+  if (!(venta > 0) || isNaN(merma) || merma < 0 || merma >= 100) return null;
+  const U = umbrales();
   const r = 1 - merma / 100, g = +datos.gastos || 0;
   const precioCon = m => venta * (1 - m / 100) * r - g;          // precio de compra que deja un margen m
   const margenCon = p => (venta - (p + g) / r) / venta * 100;
   const cero = precioCon(0);
-  const paso = pasoBonito(cero / 60);
-  return {
-    merma, venta, r, g, paso, precioCon, margenCon, cero,
-    ofrece: bajar(precioCon(datos.apertura), paso),
-    ideal: bajar(precioCon(datos.ideal), paso),
-    tope: bajar(precioCon(datos.minimo), paso),
+  const paso = pasoBonito(Math.abs(cero) / 60);
+  const M = {
+    merma, venta, r, g, paso, precioCon, margenCon, cero, U,
+    ofrece: bajar(precioCon(U.apertura), paso),
+    ideal: bajar(precioCon(U.ideal), paso),
+    tope: bajar(precioCon(U.minimo), paso),
   };
+  M.abrir = [M.ofrece, M.ideal, M.tope].find(p => p > 0) || 0;   // nunca sugerir un precio negativo
+  return M;
 }
-function estado(m) {
-  if (m >= datos.ideal) return 'bien';
-  if (m >= datos.minimo) return 'justo';
+/* El color de un precio se decide con los mismos precios que se ven en pantalla, para que nunca se contradigan */
+function estadoPrecio(M, P) {
+  if (M.margenCon(P) < 0) return 'mal';
+  if (M.ideal > 0 && P <= M.ideal) return 'bien';
+  if (M.tope > 0 && P <= M.tope) return 'justo';
   return 'mal';
+}
+function estado(m) {   // solo para ofertas antiguas guardadas sin color
+  const U = umbrales();
+  return m >= U.ideal ? 'bien' : m >= U.minimo ? 'justo' : 'mal';
 }
 
 /* ---------- Pantalla Negociar ---------- */
@@ -72,54 +88,62 @@ function pintar() {
   $('v-negociar').querySelector('.cifras').classList.toggle('sin-lote', !(cant > 0));
 
   ['c-margen', 'c-gan', 'c-lote', 'k-ofrece', 'k-ideal', 'k-tope', 'k-cero'].forEach(id => poner(id, '—'));
-  ['k-ofrece-m', 'k-ideal-m', 'k-tope-m'].forEach(id => poner(id, ''));
+  ['k-ofrece-m', 'k-ideal-m', 'k-tope-m', 'c-recargo'].forEach(id => poner(id, ''));
 
   if (!M) {
     ver.className = 'veredicto vacio';
+    const mermaTxt = $('merma').value.trim(), merma = num(mermaTxt), venta = num($('venta').value);
     if (!datos.especies.length && !$('venta').value) { pal.textContent = 'Agrega tu primer pescado'; txt.textContent = 'Toca “+ Nuevo” arriba.'; }
-    else if (num($('merma').value) >= 100) { pal.textContent = 'Revisa la merma'; txt.textContent = 'Tiene que estar entre 0 y 99%.'; }
-    else { pal.textContent = '¿A cuánto lo vendes?'; txt.textContent = 'Pon tu precio de venta por ' + u + ' limpia.'; }
+    else if (!(venta > 0)) { pal.textContent = '¿A cuánto lo vendes?'; txt.textContent = 'Pon tu precio de venta por ' + u + ' limpia.'; }
+    else if (!mermaTxt) { pal.textContent = '¿Cuánta merma tiene?'; txt.textContent = 'Pon la merma de este pescado. Si no tiene, pon 0.'; }
+    else { pal.textContent = 'Revisa la merma'; txt.textContent = isNaN(merma) ? 'No entiendo ese número.' : 'Tiene que estar entre 0 y 99%.'; }
     pintarDeslizador(null); pintarEscalera(null, P, cant);
     return;
   }
 
-  const etq = (id, p, m) => { poner(id, p > 0 ? fmtN(p) : 'no da'); poner(id + '-m', p > 0 ? 'margen ' + fmtN(m, 0) + '%' : ''); };
-  etq('k-ofrece', M.ofrece, M.margenCon(M.ofrece));
-  etq('k-ideal', M.ideal, M.margenCon(M.ideal));
-  etq('k-tope', M.tope, M.margenCon(M.tope));
+  const etq = (id, p) => { poner(id, p > 0 ? fmtN(p) : 'no da'); poner(id + '-m', p > 0 ? 'margen ' + fmtN(M.margenCon(p), 0) + '%' : ''); };
+  etq('k-ofrece', M.ofrece);
+  etq('k-ideal', M.ideal);
+  etq('k-tope', M.tope);
   poner('k-cero', M.cero > 0 ? dinero(bajar(M.cero, 0.01)) : '0');
 
   pintarDeslizador(M, P);
   pintarEscalera(M, P, cant);
 
+  const sinMargen = !(M.tope > 0);   // ni pagando muy poco llegas a tu margen mínimo
   if (!(P > 0)) {
     ver.className = 'veredicto vacio';
     pal.textContent = '¿Cuánto te piden?';
-    txt.textContent = M.tope > 0 ? `Abre ofreciendo ${dinero(M.ofrece)}. No pases de ${dinero(M.tope)}.` : 'Con ese precio de venta no hay margen.';
+    txt.textContent = sinMargen
+      ? `Con tu precio de venta no llegas a tu margen mínimo (${fmtN(M.U.minimo, 1)}%). Sube el precio de venta.`
+      : `Abre ofreciendo ${dinero(M.abrir)}. No pases de ${dinero(M.tope)}.`;
     return;
   }
 
   const costo = (P + M.g) / M.r;
   const gan = M.venta - costo;
   const m = gan / M.venta * 100;
-  const est = estado(m);
+  const est = estadoPrecio(M, P);
   poner('c-margen', pct(m));
-  poner('c-gan', fmtN(gan));
-  if (cant > 0) poner('c-lote', dinero(cant * M.r * M.venta - cant * (P + M.g)));
+  poner('c-recargo', costo > 0 ? fmtN(gan / costo * 100, 1) + '% sobre el costo' : '');
+  poner('c-gan', fmtD(gan));
+  if (cant > 0) poner('c-lote', dinero(Math.round(cant * M.r * M.venta - cant * (P + M.g))));
 
   ver.className = 'veredicto ' + est;
   if (m < 0) {
     pal.textContent = 'PIERDES DINERO';
-    txt.textContent = `Pierdes ${dinero(-gan)} por ${u}. Tu tope es ${dinero(M.tope)}.`;
+    txt.textContent = `Pierdes ${dinero(+(-gan).toFixed(2))} por cada ${u} que vendes.` + (sinMargen ? ' Sube tu precio de venta.' : ` Tu tope es ${dinero(M.tope)}.`);
   } else if (est === 'mal') {
     pal.textContent = 'NO TE CONVIENE';
-    txt.textContent = `Tu tope es ${dinero(M.tope)}. Pide que baje ${dinero(+(P - M.tope).toFixed(2))}.`;
+    txt.textContent = sinMargen
+      ? `Con tu precio de venta no llegas a tu mínimo de ${fmtN(M.U.minimo, 1)}%.`
+      : `Tu tope es ${dinero(M.tope)}. Pide que baje ${dinero(+(P - M.tope).toFixed(2))}.`;
   } else if (est === 'justo') {
     pal.textContent = 'NEGOCIA';
-    txt.textContent = `Pide que baje a ${dinero(M.ideal)}. Si no baja, todavía te sirve.`;
+    txt.textContent = (M.ideal > 0 ? `Pide que baje a ${dinero(M.ideal)}.` : 'Pide que baje lo más que puedas.') + ' Si no baja, todavía te sirve.';
   } else {
     pal.textContent = 'COMPRA';
-    txt.textContent = P > M.ofrece ? `Buen precio. Si puedes, pide ${dinero(M.ofrece)}.` : 'Muy buen precio. Ciérralo.';
+    txt.textContent = M.ofrece > 0 && P > M.ofrece ? `Buen precio. Si puedes, pide ${dinero(M.ofrece)}.` : 'Muy buen precio. Ciérralo.';
   }
 }
 
@@ -127,13 +151,13 @@ function pintarDeslizador(M, P) {
   const d = $('desliz');
   if (!M || !(M.cero > 0)) { d.disabled = true; poner2('', ''); d.style.removeProperty('--pista'); return; }
   d.disabled = false;
-  const min = Math.max(0, bajar(M.precioCon(Math.min(95, datos.apertura + 15)), M.paso));
+  const min = Math.max(0, bajar(M.precioCon(Math.min(95, M.U.apertura + 15)), M.paso));
   const max = subir(M.cero * 1.1, M.paso);
   d.min = min; d.max = max; d.step = M.paso;
-  d.value = P > 0 ? Math.min(max, Math.max(min, P)) : M.ofrece;
+  d.value = P > 0 ? Math.min(max, Math.max(min, P)) : M.abrir;
   poner2(fmtN(min), fmtN(max));
-  const a = x => ((x - min) / (max - min) * 100).toFixed(1) + '%';
-  const vI = a(M.ideal), vT = a(M.tope);
+  const a = x => (Math.min(100, Math.max(0, (x - min) / (max - min) * 100))).toFixed(1) + '%';
+  const vI = a(M.ideal), vT = a(Math.min(M.tope, M.cero));
   d.style.setProperty('--pista', `linear-gradient(90deg, #22c55e 0, #22c55e ${vI}, #f59e0b ${vI}, #f59e0b ${vT}, #ef4444 ${vT}, #ef4444 100%)`);
 }
 function poner2(a, b) { $('d-min').textContent = a; $('d-max').textContent = b; }
@@ -141,20 +165,20 @@ function poner2(a, b) { $('d-min').textContent = a; $('d-max').textContent = b; 
 function pintarEscalera(M, P, cant) {
   const box = $('escalera');
   if (!M || !(M.cero > 0)) { box.innerHTML = '<div class="esc-vacia">Elige un pescado con su precio de venta.</div>'; return; }
-  const ini = M.ofrece > 0 ? M.ofrece : 0;
+  const ini = M.abrir;
   const fin = subir(M.cero, M.paso);
-  const salto = pasoBonito((fin - ini) / 7);
+  const salto = pasoBonito(Math.max(fin - ini, M.paso) / 7);
   const precios = new Set();
   for (let p = bajar(ini, salto); p <= fin + 1e-9; p = +(p + salto).toFixed(2)) if (p > 0) precios.add(p);
   if (P > 0) precios.add(+P.toFixed(2));
   const lista = [...precios].sort((a, b) => a - b);
   const conLote = cant > 0;
-  box.innerHTML = `<div class="esc-fila esc-cab"><span>Precio</span><span>Margen</span><span>Ganas/${datos.unidad}</span><span>${conLote ? 'Total' : 'Costo real'}</span></div>` +
+  box.innerHTML = `<div class="esc-fila esc-cab"><span>Te piden</span><span>Margen</span><span>Ganas por ${datos.unidad} limpia</span><span>${conLote ? 'Ganas en total' : 'Costo por ' + datos.unidad + ' limpia'}</span></div>` +
     lista.map(p => {
       const m = M.margenCon(p), costo = (p + M.g) / M.r, gan = M.venta - costo;
-      const ult = conLote ? fmtN(cant * M.r * M.venta - cant * (p + M.g), 0) : fmtN(costo, 0);
+      const ult = conLote ? fmtN(Math.round(cant * M.r * M.venta - cant * (p + M.g)), 0) : fmtD(costo);
       return `<button class="esc-fila${P > 0 && Math.abs(p - P) < 0.005 ? ' actual' : ''}" data-p="${p}">
-        <span><i class="pt ${estado(m)}"></i>${fmtN(p)}</span><span>${fmtN(m, 1)}%</span><span>${fmtN(gan, 0)}</span><span>${ult}</span></button>`;
+        <span><i class="pt ${estadoPrecio(M, p)}"></i>${fmtN(p)}</span><span>${fmtN(m, 1)}%</span><span>${fmtD(gan)}</span><span>${ult}</span></button>`;
     }).join('');
 }
 
@@ -169,12 +193,12 @@ function pintarChips() {
   $('chips').innerHTML = ordenadas().map(e => `<button class="chip${e.id === datos.ultima ? ' activa' : ''}" data-id="${e.id}">${esc(e.nombre)}</button>`).join('') +
     '<button class="chip nueva" data-id="">+ Nuevo</button>';
 }
-function elegirEspecie(id) {
+function elegirEspecie(id, mantenerPrecio) {
   const e = datos.especies.find(x => x.id === id);
   datos.ultima = e ? e.id : ''; guardar();
   $('merma').value = e ? paraInput(e.merma) : '';
   $('venta').value = e ? paraInput(e.venta) : '';
-  $('compra').value = '';
+  if (!mantenerPrecio) $('compra').value = '';
   pintarChips(); pintar();
 }
 /* Si cambia la merma o el precio de venta en la negociación, se guarda en la especie */
@@ -229,7 +253,9 @@ function guardarEspecie(ev) {
   if (!editando) datos.especies.push(e);
   guardar(); $('editor').close();
   pintarLista();
-  if (!editando || datos.ultima === e.id) elegirEspecie(e.id); else pintarChips();
+  if (!editando) elegirEspecie(e.id);
+  else if (datos.ultima === e.id) elegirEspecie(e.id, true);   // editar el pescado actual no borra lo que te piden
+  else pintarChips();
 }
 function borrarEspecie() {
   if (!editando || !confirm(`¿Borrar ${editando.nombre}?`)) return;
@@ -244,7 +270,7 @@ function anotar() {
   const b = $('anotar');
   if (!M || !(P > 0)) { b.textContent = 'Primero escribe lo que te piden'; setTimeout(() => b.textContent = 'Anotar esta oferta', 1600); return; }
   const e = datos.especies.find(x => x.id === datos.ultima);
-  datos.ofertas.unshift({t: Date.now(), esp: e ? e.nombre : 'Sin especie', p: P, m: M.margenCon(P)});
+  datos.ofertas.unshift({t: Date.now(), esp: e ? e.nombre : 'Sin especie', p: P, m: M.margenCon(P), e: estadoPrecio(M, P)});
   datos.ofertas = datos.ofertas.slice(0, 60);
   guardar(); pintarOfertas();
   b.textContent = 'Anotada'; b.classList.add('hecho');
@@ -257,7 +283,7 @@ function pintarOfertas() {
     const f = new Date(o.t);
     const h = f.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
     const cuando = f.toDateString() === hoy ? h : f.toLocaleDateString('es-ES', {day: 'numeric', month: 'short'}) + ' ' + h;
-    return `<div class="of"><span class="h">${cuando}</span><span>${esc(o.esp)}</span><span>${fmtN(o.p)}</span><span class="m ${estado(o.m)}">${fmtN(o.m, 1)}%</span></div>`;
+    return `<div class="of"><span class="h">${cuando}</span><span>${esc(o.esp)}</span><span>${fmtN(o.p)}</span><span class="m ${o.e || estado(o.m)}">${fmtN(o.m, 1)}%</span></div>`;
   }).join('');
 }
 
@@ -278,8 +304,9 @@ $('chips').addEventListener('click', ev => {
 document.querySelectorAll('.paso').forEach(b => b.addEventListener('click', () => {
   const M = modelo(); if (!M) return;
   const P = num($('compra').value);
-  const base = P > 0 ? P : M.ofrece;
-  ponerPrecio(Math.max(0, +(base + (+b.dataset.d) * M.paso).toFixed(2)));
+  if (!(P > 0)) { if (M.abrir > 0) ponerPrecio(M.abrir); return; }   // primer toque: empieza en tu precio para abrir
+  const nuevo = +(P + (+b.dataset.d) * M.paso).toFixed(2);
+  if (nuevo > 0) ponerPrecio(nuevo);
 }));
 $('desliz').addEventListener('input', () => ponerPrecio(+$('desliz').value));
 document.querySelectorAll('.clave').forEach(b => b.addEventListener('click', () => {
@@ -304,7 +331,11 @@ $('ed-limpio').addEventListener('input', mermaPesando);
 /* Ajustes */
 function ajusteMargen(id, campo) {
   $(id).value = paraInput(datos[campo]);
-  $(id).addEventListener('input', () => { const v = num($(id).value); if (v >= 0 && v < 100) { datos[campo] = v; guardar(); } });
+  $(id).addEventListener('input', () => { const v = num($(id).value); if (v >= 0 && v < 100) { datos[campo] = v; guardar(); } avisoMargenes(); });
+}
+function avisoMargenes() {
+  const ok = datos.minimo < datos.ideal && datos.ideal < datos.apertura;
+  $('aj-aviso').hidden = ok;
 }
 ajusteMargen('aj-minimo', 'minimo');
 ajusteMargen('aj-ideal', 'ideal');
@@ -324,9 +355,14 @@ function pintarUnidades() {
 }
 
 /* ---------- Inicio ---------- */
-pintarUnidades(); pintarLista(); pintarOfertas();
+pintarUnidades(); pintarLista(); pintarOfertas(); avisoMargenes();
 elegirEspecie(datos.especies.some(e => e.id === datos.ultima) ? datos.ultima : '');
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Cuando llega una versión nueva, se recarga sola una vez (antes había que abrir la app dos veces)
+  if (navigator.serviceWorker.controller) {
+    let recargada = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!recargada) { recargada = true; location.reload(); } });
+  }
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
 }
