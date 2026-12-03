@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Margen">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="estilo.css?v=3">
+<link rel="stylesheet" href="estilo.css?v=4">
 </head>
 <body>
 <header class="barra">
@@ -24,10 +24,11 @@
     <div class="chips" id="chips"></div>
 
     <div class="datos">
-      <label><span>Merma</span><input id="merma" inputmode="decimal" autocomplete="off" placeholder="0"><i>%</i></label>
+      <label><span>Merma</span><input id="merma" inputmode="decimal" autocomplete="off" placeholder="?"><i>%</i></label>
       <label><span>Lo vendo a</span><input id="venta" inputmode="decimal" autocomplete="off" placeholder="0"><i class="u-por">/lb</i></label>
       <label><span>Compras</span><input id="cantidad" inputmode="decimal" autocomplete="off" placeholder="—"><i class="u-nom">lb</i></label>
     </div>
+    <p class="aviso" id="aviso-merma" hidden>Este pescado tiene la merma en <b>0%</b>. Si al limpiarlo pierde peso, pon su merma o la ganancia saldrá más alta de lo real.</p>
 
     <div class="piden">
       <div class="piden-etq">Te piden <small class="u-txt">por lb</small></div>
@@ -115,7 +116,7 @@
     <h2 id="ed-titulo">Especie</h2>
     <label class="campo"><span>Nombre</span><input id="ed-nombre" autocomplete="off" required></label>
     <div class="fila2">
-      <label class="campo"><span>Merma %</span><input id="ed-merma" inputmode="decimal" autocomplete="off"></label>
+      <label class="campo"><span>Merma %</span><input id="ed-merma" inputmode="decimal" autocomplete="off" placeholder="?"></label>
       <label class="campo"><span>Lo vendo a <small class="u-txt">por lb</small></span><input id="ed-venta" inputmode="decimal" autocomplete="off"></label>
     </div>
     <details class="mas">
@@ -150,6 +151,6 @@
   </button>
 </nav>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

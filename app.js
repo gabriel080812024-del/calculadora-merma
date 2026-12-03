@@ -87,6 +87,8 @@ function pintar() {
   const poner = (id, v) => $(id).textContent = v;
   $('v-negociar').querySelector('.cifras').classList.toggle('sin-lote', !(cant > 0));
 
+  const mt = $('merma').value.trim();
+  $('aviso-merma').hidden = !(mt && num(mt) === 0);
   ['c-margen', 'c-gan', 'c-lote', 'k-ofrece', 'k-ideal', 'k-tope', 'k-cero'].forEach(id => poner(id, '—'));
   ['k-ofrece-m', 'k-ideal-m', 'k-tope-m', 'c-recargo'].forEach(id => poner(id, ''));
 
