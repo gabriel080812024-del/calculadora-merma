@@ -368,3 +368,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   }
   navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
 }
+
+/* Sin zoom: bloquea el pellizco (el doble toque lo quita touch-action en el CSS) */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive: false}));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, {passive: false});

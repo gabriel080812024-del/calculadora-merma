@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Margen de Pescado</title>
 <meta name="theme-color" content="#0c4a6e">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Margen">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="estilo.css?v=4">
+<link rel="stylesheet" href="estilo.css?v=6">
 </head>
 <body>
 <header class="barra">
@@ -24,9 +24,9 @@
     <div class="chips" id="chips"></div>
 
     <div class="datos">
-      <label><span>Merma</span><input id="merma" inputmode="decimal" autocomplete="off" placeholder="?"><i>%</i></label>
-      <label><span>Lo vendo a</span><input id="venta" inputmode="decimal" autocomplete="off" placeholder="0"><i class="u-por">/lb</i></label>
-      <label><span>Compras</span><input id="cantidad" inputmode="decimal" autocomplete="off" placeholder="—"><i class="u-nom">lb</i></label>
+      <label><span>Merma <i>%</i></span><input id="merma" inputmode="decimal" autocomplete="off" placeholder="?"></label>
+      <label><span>Vendo <i class="u-por">/lb</i></span><input id="venta" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+      <label><span>Compro <i class="u-nom">lb</i></span><input id="cantidad" inputmode="decimal" autocomplete="off" placeholder="—"></label>
     </div>
     <p class="aviso" id="aviso-merma" hidden>Este pescado tiene la merma en <b>0%</b>. Si al limpiarlo pierde peso, pon su merma o la ganancia saldrá más alta de lo real.</p>
 
@@ -151,6 +151,6 @@
   </button>
 </nav>
 
-<script src="app.js?v=4"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
