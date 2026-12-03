@@ -82,7 +82,7 @@ function estado(m) {   // solo para ofertas antiguas guardadas sin color
 function pintar() {
   const M = modelo();
   const P = num($('compra').value);
-  const cant = num($('cantidad').value);
+  const cant = $('cantidad').value.trim() === '' ? 1 : num($('cantidad').value);   // vacío = 1 lb
   const u = datos.unidad;
   const ver = $('veredicto'), pal = $('v-palabra'), txt = $('v-texto');
   const poner = (id, v) => $(id).textContent = v;
@@ -206,7 +206,7 @@ function elegirEspecie(id, mantenerPrecio) {
   datos.ultima = e ? e.id : ''; guardar();
   $('merma').value = e ? paraInput(e.merma) : '';
   $('venta').value = e ? paraInput(e.venta) : '';
-  if (!mantenerPrecio) $('compra').value = '';
+  if (!mantenerPrecio) { $('compra').value = ''; $('cantidad').value = '1'; }   // siempre parte de 1 lb
   pintarChips(); pintar();
 }
 /* Si cambia la merma o el precio de venta en la negociación, se guarda en la especie */
