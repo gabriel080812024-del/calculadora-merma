@@ -52,8 +52,9 @@ function modelo() {
   if (!(venta > 0) || isNaN(merma) || merma < 0 || merma >= 100) return null;
   const U = umbrales();
   const r = 1 - merma / 100, g = +datos.gastos || 0;
-  const precioCon = m => venta * (1 - m / 100) * r - g;          // precio de compra que deja un margen m
-  const margenCon = p => (venta - (p + g) / r) / venta * 100;
+  // Margen sobre lo invertido: (venta − costo) ÷ costo, con costo = (compra + gastos) ÷ (1 − merma)
+  const precioCon = m => venta * r / (1 + m / 100) - g;          // precio de compra que deja un margen m sobre la inversión
+  const margenCon = p => (p + g) > 0 ? (venta * r / (p + g) - 1) * 100 : Infinity;
   const cero = precioCon(0);
   const paso = pasoBonito(Math.abs(cero) / 60);
   const M = {
@@ -124,10 +125,10 @@ function pintar() {
 
   const costo = (P + M.g) / M.r;
   const gan = M.venta - costo;
-  const m = gan / M.venta * 100;
+  const m = gan / costo * 100;
   const est = estadoPrecio(M, P);
   poner('c-margen', pct(m));
-  poner('c-recargo', costo > 0 ? fmtN(gan / costo * 100, 1) + '% sobre el costo' : '');
+  poner('c-recargo', m >= 0 ? 'ganas ' + fmtN(m, 1) + ' de cada 100' : 'pierdes ' + fmtN(-m, 1) + ' de cada 100');
   poner('c-gan', fmtD(gan));
   if (cant > 0) poner('c-lote', dinero(Math.round(cant * M.r * M.venta - cant * (P + M.g))));
 
@@ -153,7 +154,7 @@ function pintarDeslizador(M, P) {
   const d = $('desliz');
   if (!M || !(M.cero > 0)) { d.disabled = true; poner2('', ''); d.style.removeProperty('--pista'); return; }
   d.disabled = false;
-  const min = Math.max(0, bajar(M.precioCon(Math.min(95, M.U.apertura + 15)), M.paso));
+  const min = Math.max(0, bajar(M.precioCon(M.U.apertura + 20), M.paso));
   const max = subir(M.cero * 1.1, M.paso);
   d.min = min; d.max = max; d.step = M.paso;
   d.value = P > 0 ? Math.min(max, Math.max(min, P)) : M.abrir;
@@ -272,7 +273,7 @@ function anotar() {
   const b = $('anotar');
   if (!M || !(P > 0)) { b.textContent = 'Primero escribe lo que te piden'; setTimeout(() => b.textContent = 'Anotar esta oferta', 1600); return; }
   const e = datos.especies.find(x => x.id === datos.ultima);
-  datos.ofertas.unshift({t: Date.now(), esp: e ? e.nombre : 'Sin especie', p: P, m: M.margenCon(P), e: estadoPrecio(M, P)});
+  datos.ofertas.unshift({t: Date.now(), esp: e ? e.nombre : 'Sin especie', p: P, m: M.margenCon(P), b: 'inv', e: estadoPrecio(M, P)});
   datos.ofertas = datos.ofertas.slice(0, 60);
   guardar(); pintarOfertas();
   b.textContent = 'Anotada'; b.classList.add('hecho');
@@ -285,7 +286,7 @@ function pintarOfertas() {
     const f = new Date(o.t);
     const h = f.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit'});
     const cuando = f.toDateString() === hoy ? h : f.toLocaleDateString('es-ES', {day: 'numeric', month: 'short'}) + ' ' + h;
-    return `<div class="of"><span class="h">${cuando}</span><span>${esc(o.esp)}</span><span>${fmtN(o.p)}</span><span class="m ${o.e || estado(o.m)}">${fmtN(o.m, 1)}%</span></div>`;
+    return `<div class="of"><span class="h">${cuando}</span><span>${esc(o.esp)}</span><span>${fmtN(o.p)}</span><span class="m ${o.e || estado(o.m)}">${fmtN(o.b ? o.m : o.m / (100 - o.m) * 100, 1)}%</span></div>`;
   }).join('');
 }
 
@@ -333,7 +334,7 @@ $('ed-limpio').addEventListener('input', mermaPesando);
 /* Ajustes */
 function ajusteMargen(id, campo) {
   $(id).value = paraInput(datos[campo]);
-  $(id).addEventListener('input', () => { const v = num($(id).value); if (v >= 0 && v < 100) { datos[campo] = v; guardar(); } avisoMargenes(); });
+  $(id).addEventListener('input', () => { const v = num($(id).value); if (v >= 0 && v <= 1000) { datos[campo] = v; guardar(); } avisoMargenes(); });
 }
 function avisoMargenes() {
   const ok = datos.minimo < datos.ideal && datos.ideal < datos.apertura;

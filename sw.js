@@ -1,4 +1,4 @@
-const VERSION = 'margen-v6';
+const VERSION = 'margen-v8';
 const ARCHIVOS = ['./', 'index.html', 'app.js', 'estilo.css', 'manifest.webmanifest', 'icono-180.png', 'icono-192.png', 'icono-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));

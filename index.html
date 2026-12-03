@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Margen">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="estilo.css?v=6">
+<link rel="stylesheet" href="estilo.css?v=7">
 </head>
 <body>
 <header class="barra">
@@ -47,7 +47,7 @@
     </div>
 
     <div class="cifras">
-      <div><span>Margen</span><b id="c-margen">—</b><small id="c-recargo" class="sub"></small></div>
+      <div><span>Margen sobre lo invertido</span><b id="c-margen">—</b><small id="c-recargo" class="sub"></small></div>
       <div><span>Ganas por <span class="u-nom">lb</span> limpia</span><b id="c-gan">—</b></div>
       <div id="c-lote-box"><span>Ganas en total</span><b id="c-lote">—</b></div>
     </div>
@@ -79,7 +79,7 @@
 
   <!-- ============ AJUSTES ============ -->
   <section id="v-ajustes" class="vista">
-    <h2 class="titulo">Tus márgenes</h2>
+    <h2 class="titulo">Tus márgenes sobre lo invertido</h2>
     <div class="fila3">
       <label class="campo"><span>Mínimo %</span><input id="aj-minimo" inputmode="decimal" autocomplete="off"></label>
       <label class="campo"><span>Ideal %</span><input id="aj-ideal" inputmode="decimal" autocomplete="off"></label>
@@ -104,7 +104,7 @@
     <div class="explica">
       <h2>Cómo se calcula</h2>
       <p><b>Costo real</b> = (precio de compra + otros gastos) ÷ (1 − merma). Si compras a 300 la libra y la merma es 40%, de cada libra te quedan 0,6 lb limpias, así que cada libra limpia te costó 300 ÷ 0,6 = 500.</p>
-      <p><b>Margen</b> = (precio de venta − costo real) ÷ precio de venta.</p>
+      <p><b>Margen</b> = lo que ganas ÷ lo que invertiste = (precio de venta − costo real) ÷ costo real. Ejemplo: si la libra limpia te cuesta 500 y la vendes a 650, ganas 150 sobre 500 invertidos: <b>30%</b>.</p>
       <p><b>Tu tope</b> = el precio más alto que puedes pagar y todavía ganar tu margen mínimo.</p>
     </div>
   </section>
@@ -151,6 +151,6 @@
   </button>
 </nav>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
