@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Margen">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="estilo.css?v=10">
+<link rel="stylesheet" href="estilo.css?v=11">
 </head>
 <body>
 <header class="barra">
@@ -68,6 +68,44 @@
       <div class="ofertas-cab"><h2 class="titulo">Ofertas anotadas</h2><button class="enlace" id="borrar-ofertas">Borrar todas</button></div>
       <div id="ofertas"></div>
     </div>
+  </section>
+
+  <!-- ============ VIAJE (compra grande) ============ -->
+  <section id="v-viaje" class="vista">
+    <p class="ayuda">Antes de ir a buscar pescado: pon lo que vas a recoger, lo que te cobran y tus gastos, y te dice si te es rentable.</p>
+    <label class="campo"><span>Lugar o proveedor <small>(opcional)</small></span><input id="vj-lugar" autocomplete="off" placeholder="Ej: Cojímar"></label>
+
+    <h2 class="titulo">Pescado que vas a recoger</h2>
+    <div id="vj-lotes"></div>
+    <button class="btn ancho otro" id="vj-agregar">+ Desglosar otro precio</button>
+    <p class="vj-vol" id="vj-vol"></p>
+
+    <h2 class="titulo">Gastos del viaje</h2>
+    <div class="fila2">
+      <label class="campo"><span>Transporte <small class="u-mon">CUP</small></span><input id="vj-transporte" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+      <label class="campo"><span>Otros gastos <small class="u-mon">CUP</small></span><input id="vj-otros" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+    </div>
+    <div class="mo">
+      <div class="mo-cab"><span>Mano de obra</span><b id="vj-mo">—</b></div>
+      <label class="mo-tarifa"><span>por cada tonelada</span><input id="vj-tarifa" inputmode="decimal" autocomplete="off"></label>
+      <small id="vj-mo-txt"></small>
+    </div>
+
+    <div id="vj-veredicto" class="veredicto vacio">
+      <div class="v-palabra" id="vj-palabra">Pon el pescado</div>
+      <div class="v-texto" id="vj-texto">cuántas libras y a cuánto te lo dan.</div>
+    </div>
+
+    <div class="cifras">
+      <div><span>Inviertes en total</span><b id="vj-inv">—</b></div>
+      <div><span>Vendes en total</span><b id="vj-vende">—</b></div>
+      <div><span>Ganas</span><b id="vj-gana">—</b><small id="vj-margen" class="sub"></small></div>
+    </div>
+
+    <h2 class="titulo">Desglose</h2>
+    <div class="desglose" id="vj-desglose"></div>
+
+    <button class="btn ancho" id="vj-nuevo">Empezar un viaje nuevo</button>
   </section>
 
   <!-- ============ ESPECIES ============ -->
@@ -141,6 +179,10 @@
     <svg viewBox="0 0 24 24"><path d="M8 12l3 3 5-6"/><circle cx="12" cy="12" r="9"/></svg>
     Negociar
   </button>
+  <button data-v="viaje">
+    <svg viewBox="0 0 24 24"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>
+    Viaje
+  </button>
   <button data-v="especies">
     <svg viewBox="0 0 24 24"><path d="M2 12c3-5 8-6 12-4l4-3v14l-4-3c-4 2-9 1-12-4z"/><path d="M7 11.5h0"/></svg>
     Especies
@@ -151,6 +193,6 @@
   </button>
 </nav>
 
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

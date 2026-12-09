@@ -300,11 +300,200 @@ function pintarOfertas() {
   }).join('');
 }
 
+/* ---------- Viaje: ¿me es rentable ir a buscar este pescado? ---------- */
+const LB_POR_TON = 2204.62;
+function viajeVacio(tarifa) { return {lugar: '', lotes: [loteVacio()], transporte: '', otros: '', tarifa: tarifa == null ? 30000 : tarifa}; }
+function loteVacio() { return {esp: '', cant: '', precio: '', merma: '', venta: ''}; }
+if (!datos.viaje || !Array.isArray(datos.viaje.lotes) || !datos.viaje.lotes.length) datos.viaje = viajeVacio(datos.viaje && datos.viaje.tarifa);
+const V = () => datos.viaje;
+
+function pintarLotes() {
+  const opciones = id => '<option value="">' + (datos.especies.length ? 'Elige el pescado' : 'Pescado') + '</option>' +
+    ordenadas().map(e => `<option value="${e.id}"${e.id === id ? ' selected' : ''}>${esc(e.nombre)}</option>`).join('');
+  const u = datos.unidad, varios = V().lotes.length > 1;
+  $('vj-lotes').innerHTML = V().lotes.map((l, i) => `
+    <div class="lote" data-i="${i}">
+      <div class="lote-cab">
+        ${varios ? `<b class="lote-n">${i + 1}</b>` : ''}
+        <select data-c="esp">${opciones(l.esp)}</select>
+        ${varios ? '<button class="lote-x" aria-label="Quitar este precio"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : ''}
+      </div>
+      <div class="datos lote-d">
+        <label><span>Recoges <i>${u}</i></span><input data-c="cant" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(l.cant)}"></label>
+        <label><span>Te lo dan a <i>/${u}</i></span><input data-c="precio" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(l.precio)}"></label>
+        <label><span>Merma <i>%</i></span><input data-c="merma" inputmode="decimal" autocomplete="off" placeholder="?" value="${esc(l.merma)}"></label>
+        <label><span>Lo vendes a <i>/${u}</i></span><input data-c="venta" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(l.venta)}"></label>
+      </div>
+      <small class="lote-res"></small>
+    </div>`).join('');
+  $('vj-agregar').textContent = varios ? '+ Agregar otro precio' : '+ Desglosar otro precio';
+  pintarViaje();
+}
+
+function nombreLote(l, i) {
+  const e = datos.especies.find(x => x.id === l.esp);
+  return e ? e.nombre : V().lotes.length > 1 ? 'Pescado ' + (i + 1) : 'Pescado';
+}
+
+function calcularViaje() {
+  const v = V(), u = datos.unidad;
+  const lotes = v.lotes.map((l, i) => {
+    const cant = num(l.cant), precio = num(l.precio), merma = num(l.merma), venta = num(l.venta);
+    let falta = '';
+    if (!(cant > 0)) falta = 'cuántas ' + u + ' recoges';
+    else if (!(precio >= 0) || String(l.precio).trim() === '') falta = 'a cuánto te lo dan';
+    else if (String(l.merma).trim() === '' || isNaN(merma)) falta = 'la merma';
+    else if (merma < 0 || merma >= 100) falta = 'una merma entre 0 y 99%';
+    else if (!(venta > 0)) falta = 'a cuánto lo vendes';
+    const r = 1 - merma / 100;
+    return {i, nombre: nombreLote(l, i), cant, precio, merma, venta, falta,
+      compra: cant * precio, limpias: cant * r, vende: cant * r * venta};
+  });
+  const vol = lotes.reduce((s, l) => s + (l.cant > 0 ? l.cant : 0), 0);
+  const ton = u === 'kg' ? vol / 1000 : vol / LB_POR_TON;
+  const tarifa = num(v.tarifa) >= 0 ? num(v.tarifa) : 0;
+  const mo = ton * tarifa;
+  const transporte = num(v.transporte) > 0 ? num(v.transporte) : 0;
+  const otros = num(v.otros) > 0 ? num(v.otros) : 0;
+  const listos = lotes.every(l => !l.falta);
+  const R = {lotes, vol, ton, tarifa, mo, transporte, otros, listos};
+  if (!listos) return R;
+  R.compra = lotes.reduce((s, l) => s + l.compra, 0);
+  R.gastos = transporte + otros + mo;
+  R.inv = R.compra + R.gastos;
+  R.limpias = lotes.reduce((s, l) => s + l.limpias, 0);
+  R.vende = lotes.reduce((s, l) => s + l.vende, 0);
+  R.gana = R.vende - R.inv;
+  R.margen = R.inv > 0 ? R.gana / R.inv * 100 : Infinity;
+  // Lo máximo que puedes pagar por todo el pescado para llegar a un margen m (gastos del viaje ya incluidos)
+  R.maxCompra = m => R.vende / (1 + m / 100) - R.gastos;
+  return R;
+}
+
+function pintarViaje() {
+  const R = calcularViaje(), u = datos.unidad, U = umbrales();
+  const poner = (id, t) => $(id).textContent = t;
+  // Resumen de cada lote
+  document.querySelectorAll('#vj-lotes .lote').forEach(card => {
+    const l = R.lotes[+card.dataset.i], res = card.querySelector('.lote-res');
+    res.textContent = l.falta ? '' : `${fmtN(l.cant)} ${u} × ${fmtN(l.precio)} = ${dinero(Math.round(l.compra))} · te quedan ${fmtN(l.limpias, 1)} ${u} limpias`;
+  });
+  // Volumen y mano de obra
+  poner('vj-vol', R.vol > 0 ? `En total recoges ${fmtN(R.vol)} ${u} = ${fmtN(R.ton, 2)} toneladas` : '');
+  poner('vj-mo', R.vol > 0 ? dinero(Math.round(R.mo)) : '—');
+  poner('vj-mo-txt', R.vol > 0 ? `${fmtN(R.ton, 2)} t × ${fmtN(R.tarifa)} = ${dinero(Math.round(R.mo))}` : 'Se calcula sola con las toneladas que recoges.');
+
+  const ver = $('vj-veredicto'), pal = $('vj-palabra'), txt = $('vj-texto');
+  ['vj-inv', 'vj-vende', 'vj-gana'].forEach(id => poner(id, '—'));
+  poner('vj-margen', '');
+  $('vj-desglose').innerHTML = '';
+
+  if (!R.listos) {
+    ver.className = 'veredicto vacio';
+    const l = R.lotes.find(x => x.falta);
+    const vacio = R.lotes.length === 1 && !(l.cant > 0) && String(V().lotes[0].precio).trim() === '';
+    pal.textContent = vacio ? 'Pon el pescado' : 'Falta un dato';
+    txt.textContent = vacio ? `Cuántas ${u} vas a recoger y a cuánto te lo dan.` : `${R.lotes.length > 1 ? 'Pescado ' + (l.i + 1) : l.nombre}: falta ${l.falta}.`;
+    return;
+  }
+
+  poner('vj-inv', fmtD(Math.round(R.inv)));
+  poner('vj-vende', fmtD(Math.round(R.vende)));
+  poner('vj-gana', fmtD(Math.round(R.gana)));
+  poner('vj-margen', isFinite(R.margen) ? (R.margen >= 0 ? 'ganas ' : 'pierdes ') + fmtN(Math.abs(R.margen), 1) + ' de cada 100' : '');
+
+  // Precio de compra (promedio por unidad) que te deja tu margen mínimo / ideal
+  const unSolo = R.lotes.length === 1;
+  const porU = m => R.maxCompra(m) / R.vol;
+  const precioTxt = m => {
+    const p = porU(m);
+    return p > 0 ? `${dinero(bajar(p, 0.01))} por ${u}${unSolo ? '' : ' en promedio'}` : null;
+  };
+  const m = R.margen;
+  if (m >= U.ideal) {
+    ver.className = 'veredicto bien'; pal.textContent = 'RENTABLE';
+    txt.textContent = `Ganas ${dinero(Math.round(R.gana))} (${fmtN(m, 1)}% sobre lo que inviertes). Ve a buscarlo.`;
+  } else if (m >= U.minimo) {
+    ver.className = 'veredicto justo'; pal.textContent = 'RENTABLE, PERO JUSTO';
+    const p = precioTxt(U.ideal);
+    txt.textContent = `Llegas a tu mínimo (${fmtN(U.minimo, 1)}%) pero no al ideal.` + (p ? ` Para tu ideal pide que te lo dejen en ${p}.` : '');
+  } else if (m >= 0) {
+    ver.className = 'veredicto mal'; pal.textContent = 'NO TE CONVIENE';
+    const p = precioTxt(U.minimo);
+    txt.textContent = `Ganas muy poco: ${dinero(Math.round(R.gana))} (${fmtN(m, 1)}%).` + (p ? ` Para llegar a tu mínimo tiene que bajar a ${p}, o bajar los gastos.` : ' Con estos gastos no llegas a tu mínimo ni aunque te regalen el pescado.');
+  } else {
+    ver.className = 'veredicto mal'; pal.textContent = 'PIERDES DINERO';
+    const p = precioTxt(U.minimo), p0 = precioTxt(0);
+    txt.textContent = `Pierdes ${dinero(Math.round(-R.gana))}.` + (p ? ` Para que te sirva tiene que bajar a ${p}.` : p0 ? ` Por encima de ${p0} pierdes.` : ' Los gastos del viaje se comen toda la venta.');
+  }
+
+  // Desglose
+  const fila = (a, b, cls = '') => `<div class="dg${cls ? ' ' + cls : ''}"><span>${a}</span><b>${b}</b></div>`;
+  $('vj-desglose').innerHTML =
+    R.lotes.map(l => fila(`${esc(l.nombre)} <small>${fmtN(l.cant)} ${u} × ${fmtN(l.precio)}</small>`, fmtN(Math.round(l.compra), 0))).join('') +
+    fila('Transporte', fmtN(Math.round(R.transporte), 0)) +
+    fila(`Mano de obra <small>${fmtN(R.ton, 2)} t × ${fmtN(R.tarifa)}</small>`, fmtN(Math.round(R.mo), 0)) +
+    fila('Otros gastos', fmtN(Math.round(R.otros), 0)) +
+    fila('Total que inviertes', dinero(Math.round(R.inv)), 'total') +
+    fila(`Te quedan limpias`, fmtN(R.limpias, 1) + ' ' + u, 'sep') +
+    fila(`Cada ${u} limpia te cuesta`, dinero(+(R.inv / R.limpias).toFixed(2))) +
+    fila('Lo vendes todo en', dinero(Math.round(R.vende))) +
+    fila(R.gana >= 0 ? 'Ganancia' : 'Pérdida', dinero(Math.round(Math.abs(R.gana))), 'total ' + (R.gana >= 0 ? 'pos' : 'neg')) +
+    (porU(U.minimo) > 0 ? fila(`Tu tope ${unSolo ? '' : 'promedio '}por ${u} <small>(margen ${fmtN(U.minimo, 0)}%)</small>`, dinero(bajar(porU(U.minimo), 0.01)), 'sep') : '');
+}
+
+function initViaje() {
+  const v = V();
+  $('vj-lugar').value = v.lugar || '';
+  $('vj-transporte').value = v.transporte || '';
+  $('vj-otros').value = v.otros || '';
+  $('vj-tarifa').value = paraInput(num(v.tarifa));
+  pintarLotes();
+}
+$('vj-lotes').addEventListener('input', ev => {
+  const card = ev.target.closest('.lote'), c = ev.target.dataset.c;
+  if (!card || !c || c === 'esp') return;
+  V().lotes[+card.dataset.i][c] = ev.target.value;
+  guardar(); pintarViaje();
+});
+$('vj-lotes').addEventListener('change', ev => {
+  const card = ev.target.closest('.lote'), c = ev.target.dataset.c;
+  if (!card || !c) return;
+  const l = V().lotes[+card.dataset.i];
+  if (c === 'esp') {   // al elegir el pescado se ponen su merma y su precio de venta
+    l.esp = ev.target.value;
+    const e = datos.especies.find(x => x.id === l.esp);
+    if (e) { l.merma = paraInput(e.merma); l.venta = paraInput(e.venta); }
+    guardar(); pintarLotes();
+  } else if (c === 'merma' || c === 'venta') {   // si cambias la merma o la venta aquí, se guarda en la especie
+    const e = datos.especies.find(x => x.id === l.esp), n = num(l[c]);
+    if (e && (c === 'merma' ? n >= 0 && n < 100 : n > 0)) { e[c] = n; guardar(); pintarLista(); }
+  }
+});
+$('vj-lotes').addEventListener('click', ev => {
+  const x = ev.target.closest('.lote-x'); if (!x) return;
+  V().lotes.splice(+x.closest('.lote').dataset.i, 1);
+  guardar(); pintarLotes();
+});
+$('vj-agregar').addEventListener('click', () => {
+  V().lotes.push(loteVacio()); guardar(); pintarLotes();
+  const cards = document.querySelectorAll('#vj-lotes .lote');
+  cards[cards.length - 1].scrollIntoView({block: 'center', behavior: 'smooth'});
+});
+[['vj-lugar', 'lugar'], ['vj-transporte', 'transporte'], ['vj-otros', 'otros'], ['vj-tarifa', 'tarifa']].forEach(([id, k]) =>
+  $(id).addEventListener('input', () => { V()[k] = $(id).value; guardar(); pintarViaje(); }));
+$('vj-nuevo').addEventListener('click', () => {
+  if (!confirm('¿Borrar este viaje y empezar uno nuevo?')) return;
+  datos.viaje = viajeVacio(num(V().tarifa) >= 0 ? num(V().tarifa) : 30000);   // la tarifa de mano de obra se mantiene
+  guardar(); initViaje(); window.scrollTo(0, 0);
+});
+
 /* ---------- Eventos ---------- */
 document.querySelectorAll('.pestanas button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.pestanas button').forEach(x => x.classList.toggle('activa', x === b));
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('activa', v.id === 'v-' + b.dataset.v));
   if (b.dataset.v === 'negociar') pintar();
+  if (b.dataset.v === 'viaje') pintarLotes();   // por si cambiaste especies
   window.scrollTo(0, 0);
 }));
 
@@ -359,18 +548,19 @@ $('aj-gastos').addEventListener('change', () => { $('aj-gastos').value = datos.g
 ['aj-minimo', 'aj-ideal', 'aj-apertura'].forEach(id => $(id).addEventListener('change', () => { $(id).value = paraInput(datos[id === 'aj-minimo' ? 'minimo' : id === 'aj-ideal' ? 'ideal' : 'apertura']); }));
 $('aj-unidad').value = datos.unidad;
 $('aj-moneda').value = datos.moneda;
-$('aj-unidad').addEventListener('change', () => { datos.unidad = $('aj-unidad').value; guardar(); pintarUnidades(); });
-$('aj-moneda').addEventListener('change', () => { datos.moneda = $('aj-moneda').value; guardar(); pintarLista(); });
+$('aj-unidad').addEventListener('change', () => { datos.unidad = $('aj-unidad').value; guardar(); pintarUnidades(); pintarLotes(); });
+$('aj-moneda').addEventListener('change', () => { datos.moneda = $('aj-moneda').value; guardar(); pintarLista(); pintarUnidades(); pintarViaje(); });
 
 function pintarUnidades() {
   const u = datos.unidad;
   document.querySelectorAll('.u-txt').forEach(el => el.textContent = 'por ' + u);
   document.querySelectorAll('.u-por').forEach(el => el.textContent = '/' + u);
   document.querySelectorAll('.u-nom').forEach(el => el.textContent = u);
+  document.querySelectorAll('.u-mon').forEach(el => el.textContent = datos.moneda);
 }
 
 /* ---------- Inicio ---------- */
-pintarUnidades(); pintarLista(); pintarOfertas(); avisoMargenes();
+pintarUnidades(); pintarLista(); pintarOfertas(); avisoMargenes(); initViaje();
 elegirEspecie(datos.especies.some(e => e.id === datos.ultima) ? datos.ultima : '');
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -154,3 +154,36 @@ dialog::backdrop { background: rgba(15,23,42,.45); }
 .pestanas button.activa { color: var(--azul-2); font-weight: 600; }
 .cifras .sub { display: block; font-size: 11px; color: var(--gris); margin-top: 1px; }
 .aviso { text-align: center; background: var(--ambar-f); color: #78350f; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin: 0 0 12px; }
+
+/* Viaje */
+.lote { background: #fff; border: 1px solid var(--linea); border-radius: 14px; padding: 10px; margin-bottom: 10px; }
+.lote-cab { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.lote-cab select { flex: 1; font-weight: 600; padding-top: 9px; padding-bottom: 9px; }
+.lote-n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--azul-f); color: var(--azul); display: grid; place-items: center; font-size: 14px; }
+.lote-x { flex: none; width: 40px; height: 40px; border: 1px solid var(--linea); border-radius: 10px; background: #fff; display: grid; place-items: center; }
+.lote-x svg { width: 18px; height: 18px; stroke: var(--rojo); stroke-width: 2; fill: none; stroke-linecap: round; }
+.lote-d { grid-template-columns: 1fr 1fr; margin-bottom: 0; }
+.lote-d input { font-size: 18px; }
+.lote-res { display: block; text-align: center; color: var(--gris); font-size: 12.5px; margin-top: 6px; }
+.lote-res:empty { display: none; }
+.btn.otro { margin-top: 0; color: var(--azul-2); border-style: dashed; background: none; }
+.vj-vol { text-align: center; font-weight: 600; color: var(--azul); margin: 10px 0 0; font-size: 15px; }
+.vj-vol:empty { display: none; }
+.mo { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 12px; text-align: center; }
+.mo-cab { display: flex; justify-content: space-between; align-items: baseline; }
+.mo-cab span { color: var(--gris); font-size: 13px; font-weight: 500; }
+.mo-cab b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.mo-tarifa { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.mo-tarifa span { flex: none; font-size: 13px; color: var(--gris); }
+.mo-tarifa input { padding: 7px 10px; font-size: 17px; }
+.mo small { color: var(--gris); font-size: 12.5px; }
+.desglose { background: #fff; border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; }
+.desglose:empty { display: none; }
+.dg { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 14px; font-size: 15px; }
+.dg + .dg { border-top: 1px solid var(--linea); }
+.dg span small { display: block; color: var(--gris); font-size: 12px; }
+.dg b { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.dg.total { background: #f8fafc; } .dg.total b { font-weight: 800; }
+.dg.sep { border-top: 6px solid var(--fondo) !important; }
+.dg.pos b { color: var(--verde); } .dg.neg b { color: var(--rojo); }
+#v-viaje .cifras b { font-size: 16px; }
